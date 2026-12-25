@@ -1981,11 +1981,29 @@
     });
 
     // ------------------------------------------------------------------
-    // 4. MULTI-VOICE SPEECH ENGINE + SILENT FALLBACK TIMER
+    // 4. NEURAL MP3 VOICE ENGINE + WEB SPEECH & READING-PACE FALLBACK
     // ------------------------------------------------------------------
+    const EMBEDDED_AUDIO = window.DORIAN_AUDIO || null;
     let availableVoices = [];
     let speechTimer = null;
     let currentUtteranceId = 0;
+    let activeAudio = null;
+    const audioPreloadCache = new Map();
+
+    function getAudioSrc(sceneId, lineIdx) {
+      const key = `${sceneId}_${lineIdx}`;
+      if (EMBEDDED_AUDIO && EMBEDDED_AUDIO[key]) return EMBEDDED_AUDIO[key];
+      return `./assets/audio/${key}.mp3`;
+    }
+
+    function preloadAudioLine(sceneId, lineIdx) {
+      const key = `${sceneId}_${lineIdx}`;
+      if (audioPreloadCache.has(key)) return;
+      const a = new Audio();
+      a.preload = "auto";
+      a.src = getAudioSrc(sceneId, lineIdx);
+      audioPreloadCache.set(key, a);
+    }
 
     function refreshVoices() {
       if (!("speechSynthesis" in window)) return;
@@ -2009,11 +2027,8 @@
       const femaleHints = /(female|samantha|victoria|kate|serena|martha|karen|moira|tessa|fiona|libby|sonia|hazel|zira|google uk english female|aria|jenny)/i;
       const maleHints = /(male|daniel|oliver|arthur|george|ryan|alex|fred|david|mark|google uk english male|guy|chris)/i;
 
-      if (speakerKey === "sibyl") {
+      if (speakerKey === "sibyl" || speakerKey === "narrator") {
         return pool.find(v => femaleHints.test(v.name)) || enVoices.find(v => femaleHints.test(v.name)) || pool[0];
-      }
-      if (speakerKey === "narrator") {
-        return gbVoices[0] || enVoices[0];
       }
       const males = pool.filter(v => maleHints.test(v.name));
       const candidates = males.length ? males : pool;
@@ -2028,6 +2043,15 @@
         clearTimeout(speechTimer);
         speechTimer = null;
       }
+      if (activeAudio) {
+        try {
+          activeAudio.onended = null;
+          activeAudio.onerror = null;
+          activeAudio.pause();
+          activeAudio.currentTime = 0;
+        } catch (e) {}
+        activeAudio = null;
+      }
       if ("speechSynthesis" in window) {
         try { window.speechSynthesis.cancel(); } catch (e) {}
       }
@@ -2039,49 +2063,7 @@
       return Math.max(3000, Math.round((words / wpm) * 60000) + 900);
     }
 
-    function speakCurrentLine() {
-      stopSpeech();
-      const scene = DATA.scenes[state.sceneIndex];
-      const line = scene.lines[state.lineIndex];
-      if (!line) return;
-
-      // Guide camera smoothly toward this line's focal point if autoPan is on
-      if (state.autoPan && typeof line.yaw === "number") {
-        state.targetYaw = line.yaw;
-        state.targetPitch = line.pitch || 0;
-      }
-
-      renderCurrentLineUI();
-
-      if (!state.isPlaying) return;
-
-      const myId = ++currentUtteranceId;
-      const speakerInfo = DATA.speakers[line.speaker] || DATA.speakers.narrator;
-      const userSpeed = state.speedOptions[state.speedIdx];
-      const effectiveRate = Math.max(0.65, Math.min(1.4, speakerInfo.rate * userSpeed));
-
-      // Shift Dorian's pitch subtly deeper in darker later scenes (Scenes 5-8)
-      let pitch = speakerInfo.pitch;
-      if (line.speaker === "dorian" && state.sceneIndex >= 4) {
-        pitch = 0.96;
-      }
-
-      const advance = () => {
-        if (myId !== currentUtteranceId || !state.isPlaying) return;
-        if (state.lineIndex + 1 < scene.lines.length) {
-          state.lineIndex++;
-          speakCurrentLine();
-        } else {
-          // Scene finished! Pause and open between-scene Comprehension Check
-          state.isPlaying = false;
-          updatePlayPauseUI();
-          playChime("complete");
-          openQuizModal(state.sceneIndex);
-        }
-      };
-
-      const fallbackMs = estimateReadingMs(line.text, effectiveRate);
-
+    function speakWithWebSpeechOrTimer(line, myId, effectiveRate, pitch, fallbackMs, advance) {
       if (state.voiceEnabled && "speechSynthesis" in window) {
         refreshVoices();
         if (availableVoices.length > 0) {
@@ -2109,18 +2091,102 @@
             speechTimer = setTimeout(advance, fallbackMs);
           };
 
-          // Watchdog in case browser stalls onend
           speechTimer = setTimeout(finish, fallbackMs + 6500);
           try {
             window.speechSynthesis.speak(utter);
             return;
-          } catch (e) {
-            // fall through to timer
-          }
+          } catch (e) {}
         }
       }
+      speechTimer = setTimeout(advance, fallbackMs);
+    }
 
-      // Silent / headless / muted reading-pace auto-advance
+    function speakCurrentLine() {
+      stopSpeech();
+      const scene = DATA.scenes[state.sceneIndex];
+      const line = scene.lines[state.lineIndex];
+      if (!line) return;
+
+      // Guide camera smoothly toward this line's focal point if autoPan is on
+      if (state.autoPan && typeof line.yaw === "number") {
+        state.targetYaw = line.yaw;
+        state.targetPitch = line.pitch || 0;
+      }
+
+      renderCurrentLineUI();
+
+      // Preload next line's neural MP3 for zero-lag radio-drama transitions
+      if (state.lineIndex + 1 < scene.lines.length) {
+        preloadAudioLine(scene.id, state.lineIndex + 1);
+      } else if (state.sceneIndex + 1 < DATA.scenes.length) {
+        preloadAudioLine(DATA.scenes[state.sceneIndex + 1].id, 0);
+      }
+
+      if (!state.isPlaying) return;
+
+      const myId = ++currentUtteranceId;
+      const speakerInfo = DATA.speakers[line.speaker] || DATA.speakers.narrator;
+      const userSpeed = state.speedOptions[state.speedIdx];
+      const effectiveRate = Math.max(0.65, Math.min(1.4, speakerInfo.rate * userSpeed));
+
+      let pitch = speakerInfo.pitch;
+      if (line.speaker === "dorian" && state.sceneIndex >= 4) {
+        pitch = 0.96;
+      }
+
+      const advance = () => {
+        if (myId !== currentUtteranceId || !state.isPlaying) return;
+        if (state.lineIndex + 1 < scene.lines.length) {
+          state.lineIndex++;
+          speakCurrentLine();
+        } else {
+          state.isPlaying = false;
+          updatePlayPauseUI();
+          playChime("complete");
+          openQuizModal(state.sceneIndex);
+        }
+      };
+
+      const fallbackMs = estimateReadingMs(line.text, effectiveRate);
+
+      // Prefer natural pre-generated British neural MP3 audio when voice is enabled
+      if (state.voiceEnabled) {
+        const key = `${scene.id}_${state.lineIndex}`;
+        const audio = audioPreloadCache.get(key) || new Audio(getAudioSrc(scene.id, state.lineIndex));
+        audioPreloadCache.set(key, audio);
+        activeAudio = audio;
+        try {
+          audio.currentTime = 0;
+        } catch (e) {}
+        audio.playbackRate = userSpeed;
+        audio.preservesPitch = true;
+
+        let settled = false;
+        const onAudioEnd = () => {
+          if (settled || myId !== currentUtteranceId) return;
+          settled = true;
+          if (speechTimer) clearTimeout(speechTimer);
+          speechTimer = setTimeout(advance, 520);
+        };
+        const onAudioFail = () => {
+          if (settled || myId !== currentUtteranceId) return;
+          settled = true;
+          if (speechTimer) clearTimeout(speechTimer);
+          activeAudio = null;
+          speakWithWebSpeechOrTimer(line, myId, effectiveRate, pitch, fallbackMs, advance);
+        };
+
+        audio.onended = onAudioEnd;
+        audio.onerror = onAudioFail;
+
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(onAudioFail);
+        }
+        return;
+      }
+
+      // Muted: advance smoothly at comfortable B1 reading pace
       speechTimer = setTimeout(advance, fallbackMs);
     }
 
@@ -2706,7 +2772,11 @@
       state.speedIdx = (state.speedIdx + 1) % state.speedOptions.length;
       const spd = state.speedOptions[state.speedIdx];
       document.getElementById("btnSpeed").textContent = `Speed: ${spd.toFixed(spd === 1 ? 1 : 2).replace(/\.00$/, ".0")}×`;
-      if (state.isPlaying) speakCurrentLine();
+      if (activeAudio && !activeAudio.paused) {
+        activeAudio.playbackRate = spd;
+      } else if (state.isPlaying) {
+        speakCurrentLine();
+      }
     });
 
     document.getElementById("btnCC").addEventListener("click", (e) => {
