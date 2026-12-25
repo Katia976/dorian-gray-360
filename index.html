@@ -185,8 +185,8 @@
 
     .char-pin.speaking {
       border-color: var(--gold-bright);
-      box-shadow: 0 0 0 calc(2px + var(--speech-glow, 0px)) rgba(237, 208, 140, 0.34), 0 10px 30px rgba(212, 174, 101, 0.5);
-      transform: translate(-50%, -50%) scale(calc(1.05 + var(--speech-scale, 0) * 0.04));
+      box-shadow: 0 0 0 3px rgba(237, 208, 140, 0.3), 0 10px 30px rgba(212, 174, 101, 0.45);
+      transform: translate(-50%, -50%) scale(1.06);
       z-index: 8;
     }
 
@@ -204,25 +204,13 @@
       color: var(--text-ivory);
       background: #2b231b;
       flex-shrink: 0;
-      transition: transform 0.12s ease;
     }
 
     .char-pin.medallion .char-avatar {
-      width: 50px;
-      height: 50px;
+      width: 48px;
+      height: 48px;
       font-size: 15px;
       border-width: 2px;
-      animation: medallionBreath 4.2s ease-in-out infinite;
-    }
-
-    .char-pin.speaking .char-avatar {
-      transform: scale(calc(1 + var(--speech-scale, 0) * 0.09));
-      border-color: #fff3cf;
-    }
-
-    @keyframes medallionBreath {
-      0%, 100% { transform: translateY(0px) scale(1); }
-      50% { transform: translateY(-2px) scale(1.025); }
     }
 
     .char-speaking-tag {
@@ -252,17 +240,7 @@
       height: 3px;
       border-radius: 2px;
       background: #16110b;
-      transition: height 0.07s linear;
-    }
-
-    #fxCanvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 3;
-      display: block;
+      transition: height 0.08s linear;
     }
 
     .speaker-avatar-mini {
@@ -1244,7 +1222,6 @@
 <body>
   <div id="app">
     <canvas id="panoCanvas" aria-label="Interactive 360-degree panoramic scene"></canvas>
-    <canvas id="fxCanvas" aria-hidden="true"></canvas>
     <div class="vignette"></div>
     <div id="hotspotLayer"></div>
 
@@ -1569,14 +1546,6 @@
         uniform float uPitch;
         uniform float uFov;
         uniform float uAspect;
-        uniform float uTime;
-        uniform float uSpeech;
-        uniform vec4 uCharRect0;
-        uniform vec4 uCharRect1;
-        uniform vec4 uCharRect2;
-        uniform vec3 uCharSpeak;
-        uniform vec3 uLight0;
-        uniform vec3 uLight1;
         const float PI = 3.14159265358979323846;
 
         vec2 dirToEquirect(vec3 d) {
@@ -1585,38 +1554,6 @@
           float u = fract(lon / (2.0 * PI) + 0.5);
           float v = clamp(0.5 - lat / PI, 0.001, 0.999);
           return vec2(u, v);
-        }
-
-        vec2 charOffset(vec2 uv, vec4 rect, float speaking, float phase, out float glow) {
-          glow = 0.0;
-          if (rect.z <= 0.001) return vec2(0.0);
-          float du = uv.x - rect.x;
-          if (du > 0.5) du -= 1.0;
-          if (du < -0.5) du += 1.0;
-          vec2 d = vec2(du / rect.z, (uv.y - rect.y) / rect.w);
-          float r = length(d);
-          if (r >= 1.0) return vec2(0.0);
-          float mask = smoothstep(1.0, 0.22, r);
-          // Anchor feet (d.y near +1) and let chest/head (d.y <= 0) breathe and sway naturally
-          float upper = smoothstep(0.95, -0.55, d.y);
-          float breath = sin(uTime * 1.95 + phase) * 0.0024 * mask * upper;
-          float sway = sin(uTime * 0.88 + phase * 1.4) * 0.0015 * mask * upper;
-          float talkNod = sin(uTime * 7.6 + phase) * uSpeech * speaking * 0.0028 * mask * upper;
-          float talkLean = cos(uTime * 3.8 + phase) * uSpeech * speaking * 0.0015 * mask * upper;
-          glow = mask * speaking * (0.045 + 0.13 * uSpeech);
-          return vec2(sway + talkLean, breath + talkNod);
-        }
-
-        float lightGlow(vec2 uv, vec3 lp, float phase) {
-          if (lp.z <= 0.001) return 0.0;
-          float du = uv.x - lp.x;
-          if (du > 0.5) du -= 1.0;
-          if (du < -0.5) du += 1.0;
-          vec2 d = vec2(du * 2.0, uv.y - lp.y);
-          float dist = length(d);
-          float falloff = exp(-dist * dist * 42.0);
-          float flicker = 0.80 + 0.20 * (0.6 * sin(uTime * 5.7 + phase) + 0.4 * sin(uTime * 11.3 + phase * 2.1));
-          return falloff * lp.z * flicker;
         }
 
         void main() {
@@ -1632,29 +1569,9 @@
           vec3 rw = vec3(rp.x * cy + rp.z * sy, rp.y, -rp.x * sy + rp.z * cy);
 
           vec2 uv = dirToEquirect(rw);
-
-          // Apply subtle living motion to painted characters in the current scene
-          float g0, g1, g2;
-          vec2 off = vec2(0.0);
-          off += charOffset(uv, uCharRect0, uCharSpeak.x, 0.4, g0);
-          off += charOffset(uv, uCharRect1, uCharSpeak.y, 2.5, g1);
-          off += charOffset(uv, uCharRect2, uCharSpeak.z, 4.7, g2);
-
-          vec2 animUv = vec2(fract(uv.x - off.x), clamp(uv.y - off.y, 0.001, 0.999));
-
           vec4 colA = texture2D(uTexA, uv);
-          vec4 colB = texture2D(uTexB, animUv);
-          vec4 col = mix(colA, colB, uMix);
-
-          // Subtle warm key-light pulse on whichever painted character is speaking
-          float speakGlow = (g0 + g1 + g2) * uMix;
-          col.rgb += col.rgb * speakGlow * vec3(1.12, 1.02, 0.86);
-
-          // Warm organic candle / lamp / fireplace flicker at painted light sources
-          float lg = (lightGlow(uv, uLight0, 0.0) + lightGlow(uv, uLight1, 2.3)) * uMix;
-          col.rgb += vec3(1.0, 0.76, 0.38) * lg * 0.36;
-
-          gl_FragColor = col;
+          vec4 colB = texture2D(uTexB, uv);
+          gl_FragColor = mix(colA, colB, uMix);
         }
       `;
 
@@ -1702,15 +1619,7 @@
         uYaw: gl.getUniformLocation(glProgram, "uYaw"),
         uPitch: gl.getUniformLocation(glProgram, "uPitch"),
         uFov: gl.getUniformLocation(glProgram, "uFov"),
-        uAspect: gl.getUniformLocation(glProgram, "uAspect"),
-        uTime: gl.getUniformLocation(glProgram, "uTime"),
-        uSpeech: gl.getUniformLocation(glProgram, "uSpeech"),
-        uCharRect0: gl.getUniformLocation(glProgram, "uCharRect0"),
-        uCharRect1: gl.getUniformLocation(glProgram, "uCharRect1"),
-        uCharRect2: gl.getUniformLocation(glProgram, "uCharRect2"),
-        uCharSpeak: gl.getUniformLocation(glProgram, "uCharSpeak"),
-        uLight0: gl.getUniformLocation(glProgram, "uLight0"),
-        uLight1: gl.getUniformLocation(glProgram, "uLight1")
+        uAspect: gl.getUniformLocation(glProgram, "uAspect")
       };
 
       // Placeholder dark 1x1 texture with full WebGL 1.0 filter/wrap setup so it is always texture-complete
@@ -1939,23 +1848,8 @@
     }
 
     // ------------------------------------------------------------------
-    // 2B. LIVING ATMOSPHERE PARTICLE ENGINE & REAL-TIME VOICE ANALYZER
+    // 2B. VOICE EQUALIZER ANALYZER (for Speaking badge bars only)
     // ------------------------------------------------------------------
-    const fxCanvas = document.getElementById("fxCanvas");
-    const fxCtx = fxCanvas ? fxCanvas.getContext("2d") : null;
-    const fxParticles = [];
-    for (let i = 0; i < 64; i++) {
-      fxParticles.push({
-        x: Math.random(),
-        y: Math.random(),
-        size: 0.7 + Math.random() * 2.2,
-        speedX: (Math.random() - 0.5) * 0.025,
-        speedY: 0.015 + Math.random() * 0.045,
-        phase: Math.random() * Math.PI * 2,
-        alpha: 0.18 + Math.random() * 0.52
-      });
-    }
-
     let voiceAnalyser = null;
     let voiceFreqBuf = null;
     const connectedAudioEls = new WeakSet();
@@ -1976,121 +1870,32 @@
         }
         src.connect(voiceAnalyser);
         connectedAudioEls.add(audioEl);
-      } catch (e) {
-        // Fallback smoothly if cross-origin or already connected
-      }
+      } catch (e) {}
     }
 
-    function updateSpeechEnergy(timeSec) {
+    function updateSpeechEqualizer(timeSec) {
       let target = 0;
       if (state.isPlaying) {
         if (voiceAnalyser && voiceFreqBuf && activeAudio && !activeAudio.paused) {
           voiceAnalyser.getByteFrequencyData(voiceFreqBuf);
           let sum = 0;
-          // Vocal formant range bins
           for (let i = 2; i < 24; i++) sum += voiceFreqBuf[i];
           const avg = sum / (22 * 255);
           target = Math.min(1, avg * 2.4);
         } else {
-          // Organic fallback cadence when Web Speech or muted mode plays
           target = 0.25 + 0.55 * Math.abs(Math.sin(timeSec * 5.2) * Math.cos(timeSec * 2.7));
         }
       }
       smoothSpeech += (target - smoothSpeech) * 0.22;
 
-      // Drive real-time vocal equalizer bars & aura on the speaking character pin
       charEls.forEach(({ el, eqBars }) => {
-        if (!el.classList.contains("speaking")) return;
-        el.style.setProperty("--speech-scale", smoothSpeech.toFixed(3));
-        el.style.setProperty("--speech-glow", (smoothSpeech * 5.5).toFixed(1) + "px");
-        if (eqBars && eqBars.length) {
-          eqBars.forEach((bar, idx) => {
-            const wave = 0.45 + 0.55 * Math.abs(Math.sin(timeSec * (8.5 + idx * 2.3) + idx));
-            const hPx = Math.max(2.5, Math.min(10, 2.5 + smoothSpeech * 8.5 * wave));
-            bar.style.height = hPx.toFixed(1) + "px";
-          });
-        }
+        if (!el.classList.contains("speaking") || !eqBars || !eqBars.length) return;
+        eqBars.forEach((bar, idx) => {
+          const wave = 0.45 + 0.55 * Math.abs(Math.sin(timeSec * (8.5 + idx * 2.3) + idx));
+          const hPx = Math.max(2.5, Math.min(10, 2.5 + smoothSpeech * 8.5 * wave));
+          bar.style.height = hPx.toFixed(1) + "px";
+        });
       });
-      return smoothSpeech;
-    }
-
-    let lastFxYaw = 0;
-    function drawAtmosphereFX(dt, timeSec) {
-      if (!fxCtx || !fxCanvas) return;
-      const w = fxCanvas.clientWidth;
-      const h = fxCanvas.clientHeight;
-      if (!w || !h) return;
-      if (fxCanvas.width !== w || fxCanvas.height !== h) {
-        fxCanvas.width = w;
-        fxCanvas.height = h;
-      }
-      fxCtx.clearRect(0, 0, w, h);
-
-      const scene = DATA.scenes[state.sceneIndex];
-      const amb = scene ? scene.ambience : "garden";
-      const dYaw = shortestDeltaDeg(lastFxYaw, state.yaw);
-      lastFxYaw = state.yaw;
-      const parallaxX = -dYaw / 140;
-
-      if (amb === "rain") {
-        // Scene 6: Slanted East End London rain streaks + soft drifting fog bands
-        fxCtx.strokeStyle = "rgba(210, 224, 240, 0.24)";
-        fxCtx.lineWidth = 1.1;
-        fxCtx.beginPath();
-        for (let i = 0; i < fxParticles.length; i++) {
-          const p = fxParticles[i];
-          p.x = (p.x + parallaxX + 0.09 * dt + 10) % 1;
-          p.y = (p.y + (0.65 + p.size * 0.25) * dt) % 1;
-          const px = p.x * w;
-          const py = p.y * h;
-          const len = 10 + p.size * 6;
-          fxCtx.moveTo(px, py);
-          fxCtx.lineTo(px - len * 0.22, py + len);
-        }
-        fxCtx.stroke();
-
-        // Subtle drifting Thames mist layer near bottom
-        const mistGrad = fxCtx.createLinearGradient(0, h * 0.58, 0, h);
-        const drift = 0.06 + 0.03 * Math.sin(timeSec * 0.7);
-        mistGrad.addColorStop(0, "rgba(180, 195, 210, 0)");
-        mistGrad.addColorStop(1, `rgba(175, 190, 205, ${drift.toFixed(3)})`);
-        fxCtx.fillStyle = mistGrad;
-        fxCtx.fillRect(0, h * 0.58, w, h * 0.42);
-        return;
-      }
-
-      // Scene-tailored floating particles (sunlit pollen, embers, attic dust, twilight mist)
-      const isEmber = amb === "hearth";
-      const isMist = amb === "woods" || amb === "attic";
-      const count = isEmber ? 36 : 44;
-
-      for (let i = 0; i < count; i++) {
-        const p = fxParticles[i];
-        const sway = Math.sin(timeSec * 0.9 + p.phase) * 0.012 * dt;
-        p.x = (p.x + parallaxX + p.speedX * dt + sway + 10) % 1;
-        if (isEmber) {
-          p.y = (p.y - (0.04 + p.speedY * 0.7) * dt + 10) % 1;
-        } else {
-          p.y = (p.y + (p.speedY * 0.35 - 0.01) * dt + 10) % 1;
-        }
-        const px = p.x * w;
-        const py = p.y * h;
-        const twinkle = 0.55 + 0.45 * Math.sin(timeSec * 2.1 + p.phase);
-        const a = p.alpha * twinkle * (isEmber ? 0.65 : 0.45);
-
-        if (isEmber) {
-          fxCtx.fillStyle = `rgba(255, 184, 92, ${a.toFixed(3)})`;
-        } else if (amb === "garden") {
-          fxCtx.fillStyle = `rgba(255, 240, 196, ${a.toFixed(3)})`;
-        } else if (amb === "theatre") {
-          fxCtx.fillStyle = `rgba(246, 212, 148, ${(a * 0.85).toFixed(3)})`;
-        } else {
-          fxCtx.fillStyle = `rgba(218, 224, 232, ${(a * 0.72).toFixed(3)})`;
-        }
-        fxCtx.beginPath();
-        fxCtx.arc(px, py, p.size * (isMist ? 1.15 : 0.95), 0, Math.PI * 2);
-        fxCtx.fill();
-      }
     }
 
     // Animation loop
@@ -2122,23 +1927,9 @@
         crossfade = Math.min(1.0, crossfade + dt * 2.2);
       }
 
-      const speechLevel = updateSpeechEnergy(timeSec);
+      updateSpeechEqualizer(timeSec);
 
       if (gl && glProgram && currentTex) {
-        const scene = DATA.scenes[state.sceneIndex];
-        const line = scene.lines[state.lineIndex];
-        const activeSp = line ? line.speaker : "";
-        const inSceneChars = (scene.characters || []).filter(c => c.uvBox);
-        const r0 = inSceneChars[0] ? inSceneChars[0].uvBox : [0, 0, 0, 0];
-        const r1 = inSceneChars[1] ? inSceneChars[1].uvBox : [0, 0, 0, 0];
-        const r2 = inSceneChars[2] ? inSceneChars[2].uvBox : [0, 0, 0, 0];
-        const s0 = (inSceneChars[0] && inSceneChars[0].speaker === activeSp && state.isPlaying) ? 1.0 : 0.0;
-        const s1 = (inSceneChars[1] && inSceneChars[1].speaker === activeSp && state.isPlaying) ? 1.0 : 0.0;
-        const s2 = (inSceneChars[2] && inSceneChars[2].speaker === activeSp && state.isPlaying) ? 1.0 : 0.0;
-        const lights = scene.lights || [];
-        const l0 = lights[0] || [0, 0, 0];
-        const l1 = lights[1] || [0, 0, 0];
-
         gl.useProgram(glProgram);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, prevTex || currentTex);
@@ -2153,20 +1944,11 @@
         gl.uniform1f(glUniforms.uPitch, state.pitch * Math.PI / 180);
         gl.uniform1f(glUniforms.uFov, state.fov * Math.PI / 180);
         gl.uniform1f(glUniforms.uAspect, canvas.width / Math.max(1, canvas.height));
-        gl.uniform1f(glUniforms.uTime, timeSec);
-        gl.uniform1f(glUniforms.uSpeech, speechLevel);
-        gl.uniform4f(glUniforms.uCharRect0, r0[0], r0[1], r0[2], r0[3]);
-        gl.uniform4f(glUniforms.uCharRect1, r1[0], r1[1], r1[2], r1[3]);
-        gl.uniform4f(glUniforms.uCharRect2, r2[0], r2[1], r2[2], r2[3]);
-        gl.uniform3f(glUniforms.uCharSpeak, s0, s1, s2);
-        gl.uniform3f(glUniforms.uLight0, l0[0], l0[1], l0[2]);
-        gl.uniform3f(glUniforms.uLight1, l1[0], l1[1], l1[2]);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       } else {
         draw2DFallback();
       }
 
-      drawAtmosphereFX(dt, timeSec);
       updateHotspotPositions();
       updateCompassHUD();
       requestAnimationFrame(tick);
