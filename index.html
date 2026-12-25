@@ -243,6 +243,228 @@
       transition: height 0.08s linear;
     }
 
+    /* 3D Artifact Interactive Pin inside every 360° Scene */
+    .artifact3d-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: linear-gradient(135deg, rgba(44, 34, 18, 0.92), rgba(22, 17, 11, 0.92));
+      border: 1.5px solid var(--gold-bright);
+      color: var(--gold-bright);
+      border-radius: 999px;
+      padding: 5px 12px 5px 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(212, 174, 101, 0.18);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      white-space: nowrap;
+      z-index: 7;
+    }
+    .artifact3d-pin:hover {
+      transform: translate(-50%, -50%) scale(1.07);
+      box-shadow: 0 8px 28px rgba(212, 174, 101, 0.35), 0 0 0 3px rgba(237, 208, 140, 0.3);
+    }
+    .artifact3d-badge {
+      display: inline-grid;
+      place-items: center;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--gold);
+      color: #16110b;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+    .artifact3d-pin.inspected {
+      border-color: rgba(95, 184, 146, 0.8);
+    }
+    .artifact3d-pin.inspected .artifact3d-badge {
+      background: var(--emerald);
+    }
+
+    /* Interactive 3D Object Inspector Modal */
+    .modal-3d-panel {
+      width: min(860px, 100%);
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--surface-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.78);
+      position: relative;
+    }
+    .modal-3d-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      min-height: 390px;
+      flex: 1;
+      overflow: hidden;
+    }
+    .stage-3d-wrap {
+      position: relative;
+      background: radial-gradient(circle at 50% 42%, #2c2319 0%, #14100c 72%, #0c0907 100%);
+      border-right: 1px solid var(--border-subtle);
+      min-height: 320px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #canvas3D {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    #canvas3D:active { cursor: grabbing; }
+    .stage-3d-hint {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(14, 11, 9, 0.76);
+      border: 1px solid rgba(214, 185, 130, 0.28);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .stage-3d-controls {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      gap: 6px;
+    }
+    .info-3d-col {
+      padding: 22px 22px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-y: auto;
+      gap: 14px;
+    }
+    .b1-callout-3d {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--gold-dim);
+      border: 1px solid var(--border-strong);
+      color: var(--gold-bright);
+      font-size: 12.5px;
+      line-height: 1.48;
+      margin-top: 10px;
+    }
+
+    /* Stereoscopic VR 3D Split-Eye Overlay */
+    .vr-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 35;
+      pointer-events: none;
+      display: none;
+    }
+    #app.vr-active .vr-overlay { display: block; }
+    #app.vr-active .top-bar,
+    #app.vr-active .compass-hud,
+    #app.vr-active .drag-hint,
+    #app.vr-active .bottom-dock,
+    #app.vr-active #hotspotLayer,
+    #app.vr-active .insight-card,
+    #app.vr-active .vocab-popover {
+      display: none !important;
+    }
+    .vr-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 4px;
+      transform: translateX(-50%);
+      background: #000;
+      box-shadow: 0 0 18px rgba(0,0,0,0.9);
+    }
+    .vr-eye-mask {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 50%;
+      box-shadow: inset 0 0 54px 18px rgba(0, 0, 0, 0.78);
+    }
+    .vr-eye-mask.left { left: 0; }
+    .vr-eye-mask.right { right: 0; }
+    .vr-reticle {
+      position: absolute;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(237, 208, 140, 0.85);
+      transform: translate(-50%, -50%);
+    }
+    .vr-reticle.left { left: 25%; }
+    .vr-reticle.right { left: 75%; }
+    .vr-hud-top {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 12, 10, 0.86);
+      border: 1px solid var(--gold);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      color: var(--gold-bright);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+    }
+    .vr-exit-btn {
+      background: var(--gold);
+      color: #16110b;
+      border: none;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .toast-3d {
+      position: absolute;
+      top: 102px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 42;
+      padding: 7px 15px;
+      border-radius: 999px;
+      background: rgba(20, 16, 12, 0.94);
+      border: 1px solid var(--gold);
+      color: var(--gold-bright);
+      font-size: 12.5px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .toast-3d.show { opacity: 1; }
+
+    @media (max-width: 720px) {
+      .modal-3d-grid { grid-template-columns: 1fr; }
+      .stage-3d-wrap { min-height: 240px; border-right: none; border-bottom: 1px solid var(--border-subtle); }
+      .info-3d-col { padding: 14px 16px; }
+    }
+
     .speaker-avatar-mini {
       width: 22px;
       height: 22px;
@@ -1225,6 +1447,23 @@
     <div class="vignette"></div>
     <div id="hotspotLayer"></div>
 
+    <!-- Stereoscopic VR 3D Headset Overlay -->
+    <div class="vr-overlay" id="vrOverlay" aria-label="VR 3D Stereoscopic View">
+      <div class="vr-eye-mask left"></div>
+      <div class="vr-eye-mask right"></div>
+      <div class="vr-divider"></div>
+      <div class="vr-reticle left"></div>
+      <div class="vr-reticle right"></div>
+      <div class="vr-hud-top">
+        <span id="vrSceneLabel">VR 3D · Scene 1 / 8</span>
+        <button class="vr-exit-btn" id="btnVRPrev" title="Previous scene">‹</button>
+        <button class="vr-exit-btn" id="btnVRPlay" title="Play / Pause">Play/Pause</button>
+        <button class="vr-exit-btn" id="btnVRNext" title="Next scene">›</button>
+        <button class="vr-exit-btn" id="btnExitVR">Exit VR 3D</button>
+      </div>
+    </div>
+    <div class="toast-3d" id="toast3D" role="status" aria-live="polite"></div>
+
     <!-- Top Navigation Bar -->
     <header class="top-bar">
       <div class="scene-identity">
@@ -1236,6 +1475,18 @@
       </div>
 
       <div class="top-actions">
+        <button class="pill-btn" id="btnInspect3D" title="Inspect this scene's interactive 3D artifact">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z"/><path d="M3 7l9 5 9-5M12 22V12"/></svg>
+          <span class="btn-label">3D Object</span>
+        </button>
+        <button class="pill-btn" id="btnVR3D" title="Toggle Stereoscopic VR 3D headset view">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="3"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/><path d="M10 17l2-2 2 2"/></svg>
+          <span class="btn-label">VR 3D</span>
+        </button>
+        <button class="pill-btn" id="btnGyro3D" title="Tilt phone/tablet to look around in 3D">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-9-9"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg>
+          <span class="btn-label">Gyro 3D</span>
+        </button>
         <button class="pill-btn active" id="btnAutoPan" title="Toggle guided camera movement">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a14 14 0 0 1 0 18M3 12h18"/></svg>
           <span class="btn-label">Guided 360°</span>
@@ -1244,7 +1495,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
           <span class="btn-label">Ambience</span>
         </button>
-        <button class="pill-btn" id="btnDrawer" title="Open Script, B1 Glossary & Plot Map">
+        <button class="pill-btn" id="btnDrawer" title="Open Script, Characters &amp; B1 Glossary">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
           <span class="btn-label">Script &amp; B1</span>
         </button>
@@ -1407,30 +1658,60 @@
       </div>
     </div>
 
+    <!-- Interactive 3D Artifact Inspector Modal -->
+    <div class="modal-backdrop" id="modal3D" role="dialog" aria-modal="true" aria-label="Interactive 3D Artifact Inspector">
+      <div class="modal-3d-panel">
+        <button class="close-icon-btn" id="close3D" aria-label="Close 3D Inspector" style="z-index:5;">&times;</button>
+        <div class="modal-3d-grid">
+          <div class="stage-3d-wrap">
+            <canvas id="canvas3D" aria-label="Rotatable 3D Victorian Artifact"></canvas>
+            <div class="stage-3d-controls">
+              <button class="mini-chip" id="btn3DReset">Reset 3D</button>
+              <button class="mini-chip" id="btn3DZoomIn" title="Zoom in">+</button>
+              <button class="mini-chip" id="btn3DZoomOut" title="Zoom out">−</button>
+            </div>
+            <div class="stage-3d-hint">Drag in any direction to rotate 3D · Scroll to zoom</div>
+          </div>
+          <div class="info-3d-col">
+            <div>
+              <div class="modal-kicker" id="art3DTag">3D Artifact · Scene 1</div>
+              <h2 class="modal-title" id="art3DTitle" style="padding-right:24px;">Basil's Masterpiece Portrait</h2>
+              <p class="modal-desc" id="art3DDesc" style="margin-top:8px; color:var(--text-ivory);"></p>
+              <div class="b1-callout-3d" id="art3DB1"></div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding-top:10px; border-top:1px solid var(--border-subtle);">
+              <span class="score-pill" id="art3DCount">3D Artifacts Inspected: 0 / 8</span>
+              <button class="primary-cta" id="btn3DDone" style="padding:9px 18px; font-size:13px;">Return to 360° Scene</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Welcome Curtain -->
     <div class="curtain-overlay" id="curtainOverlay">
       <div class="curtain-card">
-        <div class="curtain-eyebrow">Oscar Wilde · CEFR B1 Interactive 360° Lesson</div>
+        <div class="curtain-eyebrow">Oscar Wilde · CEFR B1 Interactive 360° &amp; 3D Lesson</div>
         <h2 class="curtain-title">The Picture of Dorian Gray</h2>
         <p class="curtain-sub">
-          Step inside eight 360° Victorian scenes with an external narrator and character voices in pivotal moments. Look around every room, click underlined B1 vocabulary words, and complete a short check between scenes.
+          Step inside eight 360° Victorian scenes with natural British voices, interactive 3D artifacts you can rotate in real time, and VR 3D headset viewing.
         </p>
         <div class="feature-strip">
           <div class="feature-item">
-            <strong>8 Seamless 360° Scenes</strong>
-            <span>Drag, tilt, or zoom to explore Basil's studio, the London theatre, the locked attic, and more.</span>
+            <strong>8 Seamless 360° &amp; VR 3D Scenes</strong>
+            <span>Drag, tilt with Gyro 3D, or switch to Stereoscopic VR 3D mode across every room.</span>
           </div>
           <div class="feature-item">
-            <strong>Narrator + Character Voices</strong>
-            <span>Listen to the narrator alongside Dorian, Lord Henry, Basil, Sibyl Vane, and James Vane.</span>
+            <strong>8 Interactive 3D Artifacts</strong>
+            <span>Inspect and rotate the gilded portrait, yellow book, attic key, pocket watch, and more in 3D.</span>
           </div>
           <div class="feature-item">
-            <strong>B1 Subtitles &amp; Glossary</strong>
-            <span>Tap any gold-underlined word in the subtitles for a clear B1 English definition.</span>
+            <strong>Natural British Neural Cast</strong>
+            <span>Listen to the external narrator alongside Dorian, Lord Henry, Basil, Sibyl, and James Vane.</span>
           </div>
           <div class="feature-item">
-            <strong>Between-Scene Checks</strong>
-            <span>Two short comprehension &amp; theme questions after each scene with instant explanations.</span>
+            <strong>B1 Subtitles &amp; Scene Checks</strong>
+            <span>Click underlined B1 words for definitions and answer two quick questions between scenes.</span>
           </div>
         </div>
         <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
@@ -1446,6 +1727,7 @@
 
   <!-- SCENE_DATA_PLACEHOLDER -->
   <script src="./data.js"></script>
+  <script src="./objects3d.js"></script>
   <!-- EMBEDDED_TEXTURES_PLACEHOLDER -->
 
   <script>
@@ -1491,6 +1773,9 @@
       targetPitch: 2,
       userInteracting: false,
       hasDragged: false,
+      vrMode: false,
+      gyroEnabled: false,
+      inspected3D: new Set(),
       velYaw: 0,
       velPitch: 0,
       foundHotspots: new Set(),
@@ -1773,6 +2058,21 @@
         charEls.push({ speaker: ch.speaker, el: btn, eqBars: Array.from(btn.querySelectorAll(".voice-eq i")) });
       });
 
+      // 3. Interactive 3D Artifact Pin for this Scene
+      const art3d = window.DORIAN_3D && window.DORIAN_3D.ARTIFACTS && window.DORIAN_3D.ARTIFACTS[scene.id];
+      if (art3d) {
+        const btn = document.createElement("button");
+        btn.className = "artifact3d-pin" + (state.inspected3D.has(scene.id) ? " inspected" : "");
+        btn.setAttribute("data-artifact3d-id", art3d.id);
+        btn.innerHTML = `<span class="artifact3d-badge">3D</span><span>${art3d.name}</span>`;
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          open3DInspector(scene.id);
+        });
+        hotspotLayer.appendChild(btn);
+        hotspotEls.push({ data: art3d, el: btn });
+      }
+
       updateCluesHUD();
     }
 
@@ -1825,6 +2125,9 @@
         el.style.display = "flex";
         el.style.left = sx.toFixed(1) + "px";
         el.style.top = sy2.toFixed(1) + "px";
+        // Crisp 3D angular depth opacity (subtle focus toward viewer center)
+        const distCenter = Math.min(1, Math.hypot(nx, ny));
+        el.style.opacity = (1.0 - distCenter * 0.16).toFixed(2);
       });
     }
 
@@ -1906,7 +2209,7 @@
       const timeSec = ts * 0.001;
       resizeCanvas();
 
-      if (!state.userInteracting) {
+      if (!state.userInteracting && !state.gyroEnabled) {
         if (Math.abs(state.velYaw) > 0.01 || Math.abs(state.velPitch) > 0.01) {
           state.yaw = wrapAngleDeg(state.yaw + state.velYaw * dt * 60);
           state.pitch = Math.max(-68, Math.min(68, state.pitch + state.velPitch * dt * 60));
@@ -1940,17 +2243,40 @@
         gl.uniform1i(glUniforms.uTexB, 1);
 
         gl.uniform1f(glUniforms.uMix, crossfade);
-        gl.uniform1f(glUniforms.uYaw, state.yaw * Math.PI / 180);
         gl.uniform1f(glUniforms.uPitch, state.pitch * Math.PI / 180);
-        gl.uniform1f(glUniforms.uFov, state.fov * Math.PI / 180);
-        gl.uniform1f(glUniforms.uAspect, canvas.width / Math.max(1, canvas.height));
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+        if (state.vrMode) {
+          // True Stereoscopic Side-by-Side VR 3D Rendering (Left Eye & Right Eye)
+          const halfW = Math.floor(canvas.width / 2);
+          const stereoOffsetRad = 1.25 * Math.PI / 180;
+          const vrAspect = halfW / Math.max(1, canvas.height);
+          gl.uniform1f(glUniforms.uFov, Math.min(86, state.fov + 8) * Math.PI / 180);
+          gl.uniform1f(glUniforms.uAspect, vrAspect);
+
+          // Left eye
+          gl.viewport(0, 0, halfW, canvas.height);
+          gl.uniform1f(glUniforms.uYaw, (state.yaw * Math.PI / 180) - stereoOffsetRad);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+          // Right eye
+          gl.viewport(halfW, 0, canvas.width - halfW, canvas.height);
+          gl.uniform1f(glUniforms.uYaw, (state.yaw * Math.PI / 180) + stereoOffsetRad);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        } else {
+          gl.viewport(0, 0, canvas.width, canvas.height);
+          gl.uniform1f(glUniforms.uYaw, state.yaw * Math.PI / 180);
+          gl.uniform1f(glUniforms.uFov, state.fov * Math.PI / 180);
+          gl.uniform1f(glUniforms.uAspect, canvas.width / Math.max(1, canvas.height));
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
       } else {
         draw2DFallback();
       }
 
-      updateHotspotPositions();
-      updateCompassHUD();
+      if (!state.vrMode) {
+        updateHotspotPositions();
+        updateCompassHUD();
+      }
       requestAnimationFrame(tick);
     }
 
@@ -2953,6 +3279,178 @@
         if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
       } else {
         if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    // ------------------------------------------------------------------
+    // 11. 3D ARTIFACT INSPECTOR, STEREOSCOPIC VR 3D & GYRO 3D CONTROLS
+    // ------------------------------------------------------------------
+    let toastTimer = null;
+    function showToast3D(msg) {
+      const el = document.getElementById("toast3D");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    let viewer3D = null;
+    function ensureViewer3D() {
+      if (!viewer3D && window.DORIAN_3D && window.DORIAN_3D.Object3DViewer) {
+        viewer3D = new window.DORIAN_3D.Object3DViewer(document.getElementById("canvas3D"));
+      }
+      return viewer3D;
+    }
+
+    function open3DInspector(sceneId) {
+      const meta = window.DORIAN_3D && window.DORIAN_3D.ARTIFACTS && window.DORIAN_3D.ARTIFACTS[sceneId];
+      if (!meta) return;
+      closePopovers();
+      state.inspected3D.add(sceneId);
+      const pinEl = hotspotLayer.querySelector(`[data-artifact3d-id="${meta.id}"]`);
+      if (pinEl) pinEl.classList.add("inspected");
+
+      document.getElementById("art3DTag").textContent = meta.tag;
+      document.getElementById("art3DTitle").textContent = meta.name;
+      document.getElementById("art3DDesc").textContent = meta.symbolism;
+      document.getElementById("art3DB1").textContent = meta.b1Note;
+      document.getElementById("art3DCount").textContent = `3D Artifacts Inspected: ${state.inspected3D.size} / ${DATA.scenes.length}`;
+      document.getElementById("modal3D").classList.add("open");
+      playChime("clue");
+
+      const v = ensureViewer3D();
+      if (v) {
+        // Ensure Scene 1's image is loaded for the 3D Dorian portrait canvas texture
+        const s1Img = imageCache.get("scene1") || null;
+        if (sceneId === "scene1" && !s1Img) {
+          const tmp = new Image();
+          tmp.onload = () => {
+            imageCache.set("scene1", tmp);
+            v.setPortraitFromScene1Image(tmp);
+          };
+          tmp.src = getSceneImageSrc("scene1");
+        }
+        v.loadSceneArtifact(sceneId, s1Img);
+        v.start();
+      }
+    }
+
+    function close3DInspector() {
+      document.getElementById("modal3D").classList.remove("open");
+      if (viewer3D) viewer3D.stop();
+    }
+
+    document.getElementById("btnInspect3D").addEventListener("click", () => {
+      open3DInspector(DATA.scenes[state.sceneIndex].id);
+    });
+    document.getElementById("close3D").addEventListener("click", close3DInspector);
+    document.getElementById("btn3DDone").addEventListener("click", close3DInspector);
+    document.getElementById("btn3DReset").addEventListener("click", () => {
+      if (viewer3D) viewer3D.resetView();
+    });
+    document.getElementById("btn3DZoomIn").addEventListener("click", () => {
+      if (viewer3D) viewer3D.zoom = Math.max(2.1, viewer3D.zoom - 0.35);
+    });
+    document.getElementById("btn3DZoomOut").addEventListener("click", () => {
+      if (viewer3D) viewer3D.zoom = Math.min(5.6, viewer3D.zoom + 0.35);
+    });
+
+    // Stereoscopic VR 3D Headset Mode
+    function updateVRHudLabel() {
+      const sc = DATA.scenes[state.sceneIndex];
+      const lbl = document.getElementById("vrSceneLabel");
+      if (lbl && sc) lbl.textContent = `VR 3D · Scene ${sc.number} / ${DATA.scenes.length}`;
+    }
+
+    function setVRMode(enabled) {
+      state.vrMode = !!enabled;
+      document.getElementById("app").classList.toggle("vr-active", state.vrMode);
+      document.getElementById("btnVR3D").classList.toggle("active", state.vrMode);
+      if (state.vrMode) {
+        closePopovers();
+        close3DInspector();
+        document.getElementById("drawer").classList.remove("open");
+        updateVRHudLabel();
+        showToast3D("Stereoscopic VR 3D active · Drag or use Gyro 3D · Press Esc to exit");
+      }
+    }
+
+    document.getElementById("btnVR3D").addEventListener("click", () => setVRMode(!state.vrMode));
+    document.getElementById("btnExitVR").addEventListener("click", () => setVRMode(false));
+    document.getElementById("btnVRPlay").addEventListener("click", togglePlayPause);
+    document.getElementById("btnVRPrev").addEventListener("click", () => {
+      if (state.sceneIndex > 0) { loadScene(state.sceneIndex - 1, state.isPlaying); updateVRHudLabel(); }
+    });
+    document.getElementById("btnVRNext").addEventListener("click", () => {
+      if (state.sceneIndex + 1 < DATA.scenes.length) { loadScene(state.sceneIndex + 1, state.isPlaying); updateVRHudLabel(); }
+    });
+
+    // Gyro 3D Device Orientation Tilt-to-Look (Phones & Tablets)
+    let gyroBaseAlpha = null;
+    let gyroBaseYaw = 0;
+    let gyroReceivedEvent = false;
+
+    function onDeviceOrientation(e) {
+      if (!state.gyroEnabled || e.alpha === null || e.beta === null) return;
+      gyroReceivedEvent = true;
+      if (gyroBaseAlpha === null) {
+        gyroBaseAlpha = e.alpha;
+        gyroBaseYaw = state.yaw;
+      }
+      const dAlpha = e.alpha - gyroBaseAlpha;
+      state.yaw = wrapAngleDeg(gyroBaseYaw - dAlpha);
+      // Map comfortable vertical viewing pitch from upright phone tilt
+      const rawPitch = Math.max(-55, Math.min(55, (e.beta - 65) * 0.9));
+      state.pitch = rawPitch;
+    }
+
+    function toggleGyro3D() {
+      const btn = document.getElementById("btnGyro3D");
+      if (state.gyroEnabled) {
+        state.gyroEnabled = false;
+        gyroBaseAlpha = null;
+        window.removeEventListener("deviceorientation", onDeviceOrientation);
+        btn.classList.remove("active");
+        showToast3D("Gyro 3D turned off");
+        return;
+      }
+
+      const enableListener = () => {
+        state.gyroEnabled = true;
+        gyroBaseAlpha = null;
+        gyroReceivedEvent = false;
+        window.addEventListener("deviceorientation", onDeviceOrientation);
+        btn.classList.add("active");
+        showToast3D("Gyro 3D active — tilt or turn your device to look around");
+        setTimeout(() => {
+          if (state.gyroEnabled && !gyroReceivedEvent) {
+            state.gyroEnabled = false;
+            window.removeEventListener("deviceorientation", onDeviceOrientation);
+            btn.classList.remove("active");
+            showToast3D("No gyroscope detected on this desktop — drag with your mouse or use VR 3D!");
+          }
+        }, 1200);
+      };
+
+      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+        DeviceOrientationEvent.requestPermission().then((res) => {
+          if (res === "granted") enableListener();
+          else showToast3D("Motion sensor permission denied");
+        }).catch(() => showToast3D("Motion sensor unavailable on this device"));
+      } else if ("DeviceOrientationEvent" in window) {
+        enableListener();
+      } else {
+        showToast3D("Gyro 3D works on phones and tablets with motion sensors");
+      }
+    }
+
+    document.getElementById("btnGyro3D").addEventListener("click", toggleGyro3D);
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (document.getElementById("modal3D").classList.contains("open")) close3DInspector();
+        else if (state.vrMode) setVRMode(false);
       }
     });
 
